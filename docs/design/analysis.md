@@ -381,6 +381,38 @@ to have them, reported missing when it doesn't. Resolution is cached per
 extension including the failure, so a repo with 400 `.scss` files attempts the
 import once rather than 400 times.
 
+## Embedded stylesheets
+
+An Astro component carries its CSS in `<style>` blocks inside the `.astro` file,
+and on an Astro site that is where most of the CSS is: every component and page
+has one. Reading only `.css` left the part an agent is likeliest to improvise in
+unchecked, and the gate still reported clean.
+
+So an `.astro` file is read twice, and both readings keep the file's
+coordinates. As a **stylesheet**, everything outside its `<style>` blocks is
+overwritten with spaces, newlines kept, and the result goes to the ordinary
+stylesheet path: the same parser (Sass where a block says `lang="scss"`), the
+same extract, the same findings. Because no character moved, a finding's line
+and column are the file's, and `loupe fix`, a suppression directive, the editor's
+quick fix and the `css/dead-class` deletion all work on the file as written with
+no offset table between them. As a **reference**, it is the other way round: the
+CSS inside the blocks is blanked, so a block's own selectors are not counted as
+uses of the classes they declare. That reading applies whatever the preset's
+reference globs say, since a component file is where its classes are used.
+
+The scanner is literal and bounded, not an HTML parser: `<style` followed by
+whitespace, `>` or `/`, up to the next `</style>`, or the end of the file when
+it never closes. The frontmatter fence is skipped, because it is JavaScript and
+a `'<style>'` string there is common enough to matter. A `<style>` written
+inside a template expression's string is still read as a block; that over-reads,
+which is the cheaper mistake. The markup is not parsed for structure, so the
+rules that correlate components with the CSS that styles them (bindings, raw
+elements, composites) see nothing from an Astro file; the value, token, margin
+and dead-class rules do.
+
+A file read as two kinds keeps both readings in the index cache: an entry is
+merged with the one already stored for the same bytes rather than replaced.
+
 ## Reading a stylesheet
 
 - **Declarations belong to THIS rule.** postcss's `walkDecls` is recursive, so a

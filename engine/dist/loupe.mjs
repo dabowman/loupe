@@ -24812,7 +24812,7 @@ var generic_default = {
     cssInJsPackages: ["styled-components", "@emotion/styled", "@emotion/react", "@emotion/css", "@emotion/native"]
   },
   sources: {
-    references: ["**/*.php", "**/*.html", "**/*.twig"],
+    references: ["**/*.php", "**/*.html", "**/*.twig", "**/*.astro"],
     ignore: [
       "**/node_modules/**",
       "**/build/**",
@@ -26429,9 +26429,9 @@ var DEFAULTS = {
   },
   namespaces: { project: [], external: [], neverDead: [] },
   sources: {
-    styles: ["**/*.css", "**/*.scss"],
+    styles: ["**/*.css", "**/*.scss", "**/*.astro"],
     markup: ["**/*.js", "**/*.jsx", "**/*.ts", "**/*.tsx"],
-    references: ["**/*.php", "**/*.html"],
+    references: ["**/*.php", "**/*.html", "**/*.astro"],
     ignore: ["**/node_modules/**", "**/build/**", "**/dist/**", "**/vendor/**", "**/.git/**"]
   },
   suppression: { keyword: "ds-allow", blanket: ["ds-disable"], aliases: [] },
@@ -28200,6 +28200,64 @@ var describeBlocks = (list2) => list2.map(({ prefix, blocks }) => {
   return `${prefix} (block.json: ${shown}${more})`;
 }).join("; ");
 
+// src/style-blocks.ts
+var EMBEDDED_STYLE_EXT = /\.astro$/i;
+var hasEmbeddedStyles = (path) => EMBEDDED_STYLE_EXT.test(path);
+var OPEN = /<style(?=[\s>/])([^>]*)>/gi;
+var CLOSE = /<\/style\s*>/gi;
+var LANG = /\blang\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i;
+var FENCE = /^\uFEFF?\s*---[^\S\r\n]*\r?\n[\s\S]*?(?:^|\n)---[^\S\r\n]*(?=\r?\n|$)/;
+function templateStart(text2) {
+  const fence = FENCE.exec(text2);
+  return fence ? fence[0].length : 0;
+}
+function styleBlocks(text2) {
+  const out = [];
+  OPEN.lastIndex = templateStart(text2);
+  for (let open = OPEN.exec(text2); open; open = OPEN.exec(text2)) {
+    const attrs = open[1] ?? "";
+    if (attrs.trimEnd().endsWith("/")) continue;
+    const start = open.index + open[0].length;
+    CLOSE.lastIndex = start;
+    const close = CLOSE.exec(text2);
+    const end = close ? close.index : text2.length;
+    const lang = LANG.exec(attrs);
+    const name = (lang?.[1] ?? lang?.[2] ?? lang?.[3])?.toLowerCase();
+    out.push({ start, end, ...name && name !== "css" ? { lang: name } : {} });
+    if (!close) break;
+    OPEN.lastIndex = close.index + close[0].length;
+  }
+  return out;
+}
+function blankOutside(text2, keep) {
+  let out = "";
+  let at = 0;
+  for (const { start, end } of keep) {
+    out += blank(text2.slice(at, start)) + text2.slice(start, end);
+    at = end;
+  }
+  return out + blank(text2.slice(at));
+}
+var blank = (s) => s.replace(/[^\r\n]/g, " ");
+function stylesOnly(text2) {
+  return blankOutside(text2, styleBlocks(text2));
+}
+function withoutStyles(text2) {
+  const blocks = styleBlocks(text2);
+  const keep = [];
+  let at = 0;
+  for (const b of blocks) {
+    keep.push({ start: at, end: b.start });
+    at = b.end;
+  }
+  keep.push({ start: at, end: text2.length });
+  return blankOutside(text2, keep);
+}
+function embeddedSyntaxExt(text2) {
+  const lang = styleBlocks(text2).find((b) => b.lang)?.lang;
+  return lang ? `.${lang}` : ".css";
+}
+
 // src/syntax.ts
 var SYNTAX_PACKAGES = {
   ".scss": "postcss-scss",
@@ -28586,7 +28644,10 @@ ${stableJson(inputs)}`).slice(0, 16);
    */
   store(look, rel, text2, data) {
     if (!look.stat) return;
-    this.#entries.set(rel, { m: look.stat.mtimeMs, s: look.stat.size, h: sha256(text2), t: look.at, ...data });
+    const h = sha256(text2);
+    const prev = this.#entries.get(rel);
+    const kept = prev && prev.h === h ? { ...prev, ...data, d: prev.d || data.d } : data;
+    this.#entries.set(rel, { ...kept, m: look.stat.mtimeMs, s: look.stat.size, h, t: look.at });
     this.#dirty = true;
   }
   /**
@@ -29736,7 +29797,10 @@ async function analyze(config, {
     return selectors.some((sel) => keySelector(sel).includes("&")) ? [] : elementsOf(selectors);
   };
   const blockNames = /* @__PURE__ */ new Set();
-  for (const { abs, rel } of files.references) {
+  const referenceFiles = [...files.references];
+  const asReference = new Set(referenceFiles.map((f) => f.rel));
+  for (const f of files.styles) if (hasEmbeddedStyles(f.rel) && !asReference.has(f.rel)) referenceFiles.push(f);
+  for (const { abs, rel } of referenceFiles) {
     const look = lookup(abs, rel);
     if (oversized(abs, rel, look)) continue;
     if (look?.entry?.refs) {
@@ -29746,8 +29810,9 @@ async function analyze(config, {
       diagnostics.filesScanned++;
       continue;
     }
-    const text2 = look?.text ?? readOrNull(abs, rel);
-    if (text2 === null) continue;
+    const read2 = look?.text ?? readOrNull(abs, rel);
+    if (read2 === null) continue;
+    const text2 = hasEmbeddedStyles(rel) ? withoutStyles(read2) : read2;
     const found = harvestTokens(text2);
     const built = harvestPhpStems(text2, harvestStems(text2));
     for (const t of found) referenced.add(t);
@@ -29756,7 +29821,7 @@ async function analyze(config, {
     if (block) blockNames.add(block);
     diagnostics.filesScanned++;
     if (look)
-      cache2?.store(look, rel, text2, { d: false, refs: [...found], stems: [...built], ...block ? { block } : {} });
+      cache2?.store(look, rel, read2, { d: false, refs: [...found], stems: [...built], ...block ? { block } : {} });
   }
   const ownBlocks = [...blockNames].flatMap((name) => blockClasses(name) ?? []);
   const isOwnBlock = (cls) => ownBlocks.some((b) => cls.startsWith(b.prefix));
@@ -29786,7 +29851,8 @@ async function analyze(config, {
       unparsed(`stylesheet over ${Math.round(MAX_BYTES2 / 1e3)}kB \u2014 skipped as generated`);
       continue;
     }
-    const syntax = await syntaxFor(rel);
+    const embedded = hasEmbeddedStyles(rel);
+    const syntax = await syntaxFor(embedded && text2 !== null ? `${rel}${embeddedSyntaxExt(text2)}` : rel);
     if (syntax.missing !== void 0) {
       unparsed(`needs \`npm i -D ${syntax.missing}\` to be checked`);
       continue;
@@ -29798,7 +29864,7 @@ async function analyze(config, {
       let root2;
       let failed;
       try {
-        root2 = syntax.parse(src, { from: abs, map: false });
+        root2 = syntax.parse(embedded ? stylesOnly(src) : src, { from: abs, map: false });
       } catch (err) {
         failed = { error: parseMessageOf(err, abs), reason: parseReasonOf(err) };
       }
@@ -30117,7 +30183,7 @@ var findingKey = (f) => `${f.rule}|${PROJECT_RULES.has(f.rule) ? "<project>" : f
 // src/autofix.ts
 import { readFileSync as readFileSync9, writeFileSync as writeFileSync2 } from "node:fs";
 import { join as join9 } from "node:path";
-var CSS_FILE = /\.(css|scss|sass|less|pcss|postcss)$/i;
+var CSS_FILE = /\.(css|scss|sass|less|pcss|postcss|astro)$/i;
 var commentFor = (file, text2) => CSS_FILE.test(file) ? `/* ${text2} */` : `// ${text2}`;
 function directiveRefusal(lines, at, taken) {
   const line = lines[at - 1];
