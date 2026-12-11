@@ -850,6 +850,17 @@ When a syntax is missing the file reports as `stylesheet/unparsed` rather than
 being skipped in silence — a clean run should mean *checked and clean*, never
 *couldn't read it*.
 
+### Astro
+
+An `.astro` component's `<style>` blocks are read as its stylesheet, in the
+file's own lines, so every value, token and margin rule applies to them and
+`loupe fix` rewrites them in place; a `lang="scss"` block is read as Sass. Its
+markup counts as a reference for `css/dead-class`, `class:list` included, and
+its own selectors do not. `**/*.astro` is in the default `styles` glob. The
+markup is not parsed for components, so the rules that correlate a component
+with its CSS stay silent on Astro files. Why it is built this way:
+[embedded stylesheets](docs/design/analysis.md#embedded-stylesheets).
+
 ### Suppression
 
 ```css

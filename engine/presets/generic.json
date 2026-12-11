@@ -3,7 +3,7 @@
     "cssInJsPackages": ["styled-components", "@emotion/styled", "@emotion/react", "@emotion/css", "@emotion/native"]
   },
   "sources": {
-    "references": ["**/*.php", "**/*.html", "**/*.twig"],
+    "references": ["**/*.php", "**/*.html", "**/*.twig", "**/*.astro"],
     "ignore": [
       "**/node_modules/**", "**/build/**", "**/dist/**", "**/vendor/**", "**/.git/**",
       "**/coverage/**", "**/.next/**", "**/out/**", "**/storybook-static/**",

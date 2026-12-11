@@ -221,7 +221,12 @@ export class IndexCache {
 		data: Pick<Entry, 'd' | 'scan' | 'refs' | 'stems' | 'block' | 'sheet'>,
 	): void {
 		if (!look.stat) return;
-		this.#entries.set(rel, { m: look.stat.mtimeMs, s: look.stat.size, h: sha256(text), t: look.at, ...data });
+		const h = sha256(text);
+		// A file read as two kinds — an Astro component is a stylesheet and a
+		// reference — keeps both readings of the same bytes, not the last one.
+		const prev = this.#entries.get(rel);
+		const kept = prev && prev.h === h ? { ...prev, ...data, d: prev.d || data.d } : data;
+		this.#entries.set(rel, { ...kept, m: look.stat.mtimeMs, s: look.stat.size, h, t: look.at });
 		this.#dirty = true;
 	}
 

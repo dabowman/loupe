@@ -410,7 +410,9 @@ See [Profiles](#profiles) below.
 
 The one hard limit is the markup parser: Babel with the JSX and TypeScript
 plugins, so any React-family design system works and Vue SFCs, Svelte and
-Angular templates do not.
+Angular templates do not. Astro components are read for their `<style>` blocks
+and as references, not for structure (see
+[embedded stylesheets](../docs/design/analysis.md#embedded-stylesheets)).
 
 ### Profiles
 
