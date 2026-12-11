@@ -20,7 +20,7 @@
     "url": "git+https://github.com/dabowman/loupe.git"
   },
   "files": [
-    "bin",
+    "cli",
     "pi",
     "engine/bin",
     "engine/dist",

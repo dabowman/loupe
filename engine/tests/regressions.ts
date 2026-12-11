@@ -3244,7 +3244,7 @@ await check('init --force over an existing config still honours the prefixes opt
 // and ran a weaker check than the same command without the flag. The engine
 // finds the shipped set itself now; this holds the shim to reaching it.
 await check('the shim still supplies its profiles directory under --profile', () => {
-	const shim = join(HERE, '..', '..', 'bin', 'loupe');
+	const shim = join(HERE, '..', '..', 'cli', 'loupe');
 	const root = inferrableRepo();
 	try {
 		const r = spawnSync('sh', [shim, 'status', '--root', root, '--profile', 'wpds'], {
@@ -3677,21 +3677,21 @@ await check('the PATH shim finds the engine through either symlink, with no real
 		}
 		mkdirSync(join(dir, 'bin'));
 		mkdirSync(join(dir, 'chain'));
-		symlinkSync(join(repo, 'bin', 'loupe'), join(dir, 'bin', 'loupe'));
+		symlinkSync(join(repo, 'cli', 'loupe'), join(dir, 'bin', 'loupe'));
 		symlinkSync(join('..', 'bin', 'loupe'), join(dir, 'chain', 'loupe'));
 		symlinkSync(repo, join(dir, 'plugin'));
-		// `~/bin -> dotfiles/bin` on PATH, holding `loupe -> ../../src/loupe/bin/loupe`
+		// `~/bin -> dotfiles/bin` on PATH, holding `loupe -> ../../src/loupe/cli/loupe`
 		// (what `ln -sr` writes): the `..`s climb from where `~/bin` points, and a
 		// logical `cd` that drops `bin/..` as text looks for `src/` beside `home/`.
 		mkdirSync(join(dir, 'home', 'dotfiles', 'bin'), { recursive: true });
 		mkdirSync(join(dir, 'home', 'src'));
 		symlinkSync(repo, join(dir, 'home', 'src', 'loupe'));
-		symlinkSync(join('..', '..', 'src', 'loupe', 'bin', 'loupe'), join(dir, 'home', 'dotfiles', 'bin', 'loupe'));
+		symlinkSync(join('..', '..', 'src', 'loupe', 'cli', 'loupe'), join(dir, 'home', 'dotfiles', 'bin', 'loupe'));
 		symlinkSync(join('dotfiles', 'bin'), join(dir, 'home', 'bin'));
 		const routes = {
 			'a symlinked file': join(dir, 'bin', 'loupe'),
 			'a relative link to that link': join(dir, 'chain', 'loupe'),
-			'a symlinked directory': join(dir, 'plugin', 'bin', 'loupe'),
+			'a symlinked directory': join(dir, 'plugin', 'cli', 'loupe'),
 			'a relative `..` link in a symlinked directory': join(dir, 'home', 'bin', 'loupe'),
 		};
 		for (const [route, shim] of Object.entries(routes)) {
