@@ -13,15 +13,15 @@ Loupe itself has to be reachable first. From a checkout or a marketplace
 install:
 
 ```bash
-ln -s "$(pwd)/bin/loupe" ~/.local/bin/loupe        # from a checkout
-ln -s ~/.claude/plugins/marketplaces/loupe/bin/loupe ~/.local/bin/loupe
+ln -s "$(pwd)/cli/loupe" ~/.local/bin/loupe        # from a checkout
+ln -s ~/.claude/plugins/marketplaces/loupe/cli/loupe ~/.local/bin/loupe
 ```
 
 The engine reads the shipped design-system profiles from beside itself however
 it is started, so the editor gets the component and composite rules with no
 flag; `--profiles <dir>` only adds a directory. If you would rather not touch
-your PATH, set `loupe.path` to `bin/loupe` instead. On Windows neither route
-works outside WSL: `bin/loupe` is a POSIX `sh` script, which Windows cannot
+your PATH, set `loupe.path` to `cli/loupe` instead. On Windows neither route
+works outside WSL: `cli/loupe` is a POSIX `sh` script, which Windows cannot
 start.
 
 Then the extension:

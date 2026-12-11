@@ -1,21 +1,20 @@
 #!/bin/sh
 # loupe, on PATH.
 #
-# Claude Code adds each enabled plugin's top-level bin/ to the environment it
-# runs commands in, so this shim is reachable by name from any project without
-# an alias, an npm link, or anything added to the project itself. For plain
-# terminals, symlink this file onto PATH yourself — from a checkout, or from
-# the marketplace clone a plugin install leaves behind:
+# Not in a top-level bin/: Claude Code would put that on PATH for us, but
+# claude.ai and Cowork refuse to install a plugin that has one. So symlink this
+# file onto PATH yourself — from a checkout, or from the marketplace clone a
+# plugin install leaves behind:
 #
-#     ln -s "$(pwd)/bin/loupe" ~/.local/bin/loupe
-#     ln -s ~/.claude/plugins/marketplaces/loupe/bin/loupe ~/.local/bin/loupe
+#     ln -s "$(pwd)/cli/loupe" ~/.local/bin/loupe
+#     ln -s ~/.claude/plugins/marketplaces/loupe/cli/loupe ~/.local/bin/loupe
 #
 # Not the copy Claude Code itself runs: that one lives under
 # ~/.claude/plugins/cache/loupe/loupe/<commit>/, and the commit changes on every
 # update, so a link into it dangles after the next one.
 #
-# Both routes reach it through a symlink, but different ones: Claude Code
-# symlinks the plugin *directory*, ~/.local/bin symlinks this *file*. Both have
+# It may be reached through a symlinked plugin *directory* or a symlink to this
+# *file*. Both have
 # to resolve — otherwise the ~/.local/bin route looks for the engine in
 # ~/.local/engine.
 #

@@ -178,14 +178,15 @@ src/App.jsx (11)
 Parse errors and a token set that came back empty still print — a run that
 quietly skipped half the CSS reads as a clean one at either verbosity.
 
-`bin/loupe` is on PATH inside any Claude Code session — Claude Code adds each
-enabled plugin's `bin/` to the environment it runs commands in, and only
-there. A plain terminal reports `command not found` until you symlink it
-somewhere on your `PATH`:
+`cli/loupe` is the shim that puts `loupe` on your `PATH`. It is not in a
+top-level `bin/`, because claude.ai and Cowork refuse to install a plugin that
+has one, so Claude Code does not add it to `PATH` for you either: symlink it
+somewhere on your `PATH` once, and it works in Claude Code and in a plain
+terminal alike:
 
 ```bash
-ln -s ~/.claude/plugins/marketplaces/loupe/bin/loupe ~/.local/bin/loupe   # a plugin install
-ln -s "$(pwd)/bin/loupe" ~/.local/bin/loupe                               # a checkout, from its root
+ln -s ~/.claude/plugins/marketplaces/loupe/cli/loupe ~/.local/bin/loupe   # a plugin install
+ln -s "$(pwd)/cli/loupe" ~/.local/bin/loupe                               # a checkout, from its root
 ```
 
 Either link works: the shim follows its own symlinks to find the engine. For a
@@ -903,8 +904,8 @@ The first run on an existing codebase is the adoption blocker. Record the
 backlog and ratchet from there:
 
 ```bash
-./bin/loupe baseline --dry-run   # by rule: what would be recorded, +new / -fixed
-./bin/loupe baseline
+./cli/loupe baseline --dry-run   # by rule: what would be recorded, +new / -fixed
+./cli/loupe baseline
 ```
 
 The shipped design-system profiles load on every run, from the shim, the hooks
@@ -1285,7 +1286,7 @@ class, the only rule inside an `@media`, a class several rules declare — no
 action is offered and nothing says why.
 
 ```bash
-ln -s "$(pwd)/bin/loupe" ~/.local/bin/loupe   # or the marketplace clone; either works
+ln -s "$(pwd)/cli/loupe" ~/.local/bin/loupe   # or the marketplace clone; either works
 cd editors/vscode && npm install && npx @vscode/vsce package
 code --install-extension loupe-vscode-*.vsix   # * is the version in editors/vscode/package.json; or: cursor --install-extension
 ```
