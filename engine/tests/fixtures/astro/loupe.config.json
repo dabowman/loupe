@@ -1,0 +1,6 @@
+{
+  "extends": "generic",
+  "namespaces": { "project": ["wf-"] },
+  "designSystem": { "tokenPrefixes": ["--wf-"], "tokenSources": ["styles/tokens.css"] },
+  "rules": { "css/dead-class": "error" }
+}

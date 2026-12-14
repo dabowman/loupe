@@ -29,9 +29,10 @@ import type { Directive, FixCandidate, KeptValue, SkippedFix, SkippedKeep, Sugge
  * Where a suppression comment can be written. A kept value outside a stylesheet
  * is reported rather than suppressed: the comment syntax differs by channel, and
  * a comment line above a JSX element is not a comment at all — it is rendered
- * text.
+ * text. An Astro component counts as a stylesheet: every finding in one is in a
+ * `<style>` block, which takes a CSS comment.
  */
-export const CSS_FILE = /\.(css|scss|sass|less|pcss|postcss)$/i;
+export const CSS_FILE = /\.(css|scss|sass|less|pcss|postcss|astro)$/i;
 
 /** The comment a suppression directive has to be written in, per file type. */
 export const commentFor = (file: string, text: string): string =>

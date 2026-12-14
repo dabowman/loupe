@@ -1,0 +1,11 @@
+{
+  "note": "An Astro component's <style> blocks are its stylesheet, read in the file's own lines: the frontmatter (a `<style>` in a string there, a CSS-looking comment) is not, and a file with no block is not an error. Its markup is a reference, `class:list` included, and its own selectors are not: .wf-orphan, styled only inside the block, is dead. A directive in the block mutes the line below it. A lang=\"scss\" block is parsed as Sass.",
+  "parseErrors": [],
+  "findings": [
+    { "rule": "tokens/hardcoded-value", "file": "src/Card.astro", "line": 15 },
+    { "rule": "layout/margin-on-child", "file": "src/Card.astro", "line": 17 },
+    { "rule": "tokens/unknown-token", "file": "src/Card.astro", "line": 18 },
+    { "rule": "css/dead-class", "file": "src/Card.astro", "line": 21 },
+    { "rule": "tokens/hardcoded-value", "file": "src/Scss.astro", "line": 7 }
+  ]
+}

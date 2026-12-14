@@ -1,0 +1,22 @@
+---
+// Frontmatter: `.wf-not-css { color: red }` here is JavaScript, not a stylesheet.
+const { title } = Astro.props;
+const note = '<style>';
+---
+<article class="wf-card">
+	<h2 class="wf-card__title">{title}</h2>
+	<p class:list={[ 'wf-card__body', { 'wf-card__body--muted': true } ]}>…</p>
+</article>
+
+<style>
+	.wf-card {
+		display: grid;
+		gap: var(--wf-space-md);
+		color: #1e1e1e;
+	}
+	.wf-card__title { margin-bottom: 16px; }
+	.wf-card__body--muted { color: var(--wf-colour-ink); }
+	/* ds-allow tokens/hardcoded-value -- the print stylesheet needs a literal */
+	.wf-card__body { padding: 13px; }
+	.wf-orphan { color: var(--wf-color-ink); }
+</style>

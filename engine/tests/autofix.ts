@@ -115,6 +115,31 @@ await check('an unambiguous value is substituted, and !important survives', asyn
 	assert(out.includes('padding: var(--wpds-dimension-space-md) !important;'), `important lost:\n${out}`);
 });
 
+await check("an Astro component's <style> block is fixed in place, and its markup is left alone", async () => {
+	const astro = [
+		'---',
+		"const pad = '8px';",
+		'---',
+		'<div class="wf-a" data-pad="8px">8px</div>',
+		'<style>',
+		'\t.wf-a {',
+		'\t\tborder-radius: 4px;',
+		'\t\tpadding: 8px;',
+		'\t}',
+		'</style>',
+		'',
+	].join('\n');
+	const { applied, read, parseErrors, remaining } = await fixture({ 'src/A.astro': astro });
+	assert(applied.length === 2, `expected 2 fixes, got ${JSON.stringify(applied)}`);
+	const out = read('src/A.astro');
+	const want = astro
+		.replace('border-radius: 4px;', 'border-radius: var(--wpds-border-radius-md);')
+		.replace('padding: 8px;', 'padding: var(--wpds-dimension-space-md);');
+	assert(out === want, `the component changed outside its two declarations:\n${out}`);
+	assert(!parseErrors.length, `the fixed component no longer parses: ${JSON.stringify(parseErrors)}`);
+	assert(!remaining.some((f) => f.file === 'src/A.astro'), `a second run still reports: ${JSON.stringify(remaining)}`);
+});
+
 await check('an ambiguous value is left alone', async () => {
 	// Two foreground tokens carry #1e1e1e. Picking by array order is how you get
 	// the right pixels and the wrong meaning — the failure this path exists to

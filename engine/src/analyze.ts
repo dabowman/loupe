@@ -50,6 +50,7 @@ import { activeDelivery, activeProfiles } from './profiles.ts';
 import { MuteLedger, makeSuppressionParser } from './suppressions.ts';
 import { harvestPhpStems, harvestStems, harvestTokens } from './markup.ts';
 import { blockClasses, blockName, isBlockManifest } from './blocks.ts';
+import { embeddedSyntaxExt, hasEmbeddedStyles, stylesOnly, withoutStyles } from './style-blocks.ts';
 import { syntaxFor } from './syntax.ts';
 import { surfaceFor, surfacesRecorded } from './components.ts';
 import { boundMessage, oneLine, parseMessageOf, parseReasonOf, snippet } from './text.ts';
@@ -720,7 +721,12 @@ export async function analyze(
 	// The blocks the project's own `block.json` files name, read on the same
 	// pass: their wrapper classes are the project's, under an external prefix.
 	const blockNames = new Set<string>();
-	for (const { abs, rel } of files.references) {
+	// A component file whose `<style>` blocks are read as a stylesheet is where
+	// the classes they style are used, whatever the preset's reference globs say.
+	const referenceFiles = [...files.references];
+	const asReference = new Set(referenceFiles.map((f) => f.rel));
+	for (const f of files.styles) if (hasEmbeddedStyles(f.rel) && !asReference.has(f.rel)) referenceFiles.push(f);
+	for (const { abs, rel } of referenceFiles) {
 		const look = lookup(abs, rel);
 		if (oversized(abs, rel, look)) continue;
 		if (look?.entry?.refs) {
@@ -731,8 +737,10 @@ export async function analyze(
 			continue;
 		}
 		// An unreadable reference file just contributes nothing.
-		const text = look?.text ?? readOrNull(abs, rel);
-		if (text === null) continue;
+		const read = look?.text ?? readOrNull(abs, rel);
+		if (read === null) continue;
+		// An Astro component's own `<style>` selectors are declarations, not uses.
+		const text = hasEmbeddedStyles(rel) ? withoutStyles(read) : read;
 		const found = harvestTokens(text);
 		const built = harvestPhpStems(text, harvestStems(text));
 		for (const t of found) referenced.add(t);
@@ -741,7 +749,7 @@ export async function analyze(
 		if (block) blockNames.add(block);
 		diagnostics.filesScanned++;
 		if (look)
-			cache?.store(look, rel, text, { d: false, refs: [...found], stems: [...built], ...(block ? { block } : {}) });
+			cache?.store(look, rel, read, { d: false, refs: [...found], stems: [...built], ...(block ? { block } : {}) });
 	}
 	const ownBlocks = [...blockNames].flatMap((name) => blockClasses(name) ?? []);
 	/** A class under the wrapper prefix of one of the project's own blocks (`wp-block-acme-`). */
@@ -791,8 +799,10 @@ export async function analyze(
 		}
 
 		// Asked even of a cached sheet: whether the syntax plugin is installed is
-		// about this machine now, not about the bytes.
-		const syntax = await syntaxFor(rel);
+		// about this machine now, not about the bytes. An Astro component's blocks
+		// name their own language; a cached one was parsed already, so plain will do.
+		const embedded = hasEmbeddedStyles(rel);
+		const syntax = await syntaxFor(embedded && text !== null ? `${rel}${embeddedSyntaxExt(text)}` : rel);
 		if (syntax.missing !== undefined) {
 			unparsed(`needs \`npm i -D ${syntax.missing}\` to be checked`);
 			continue;
@@ -807,7 +817,9 @@ export async function analyze(
 			// `map: false`: a sheet naming its source map otherwise reports a syntax
 			// error at the original file's absolute path, which no other clone has.
 			try {
-				root = syntax.parse(src, { from: abs, map: false });
+				// Only the `<style>` blocks of a component file, in place: lines and
+				// columns stay the file's own.
+				root = syntax.parse(embedded ? stylesOnly(src) : src, { from: abs, map: false });
 			} catch (err) {
 				// Keyed on the reason alone. The position moves with every line added
 				// above the error, and the hook would call the same error a new one.

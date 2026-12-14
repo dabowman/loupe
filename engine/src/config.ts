@@ -60,9 +60,9 @@ export const DEFAULTS: MergedConfig = {
 	},
 	namespaces: { project: [], external: [], neverDead: [] },
 	sources: {
-		styles: ['**/*.css', '**/*.scss'],
+		styles: ['**/*.css', '**/*.scss', '**/*.astro'],
 		markup: ['**/*.js', '**/*.jsx', '**/*.ts', '**/*.tsx'],
-		references: ['**/*.php', '**/*.html'],
+		references: ['**/*.php', '**/*.html', '**/*.astro'],
 		ignore: ['**/node_modules/**', '**/build/**', '**/dist/**', '**/vendor/**', '**/.git/**'],
 	},
 	suppression: { keyword: 'ds-allow', blanket: ['ds-disable'], aliases: [] },

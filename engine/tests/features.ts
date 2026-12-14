@@ -19,6 +19,7 @@ import { loadComponents, surfacesRecorded } from '../src/components.ts';
 import { readProfiles } from '../src/profiles.ts';
 import { APPEARANCE_PROPS, propsOverlap } from '../src/styles.ts';
 import { blockClasses, blockName } from '../src/blocks.ts';
+import { embeddedSyntaxExt, styleBlocks, stylesOnly, withoutStyles } from '../src/style-blocks.ts';
 import { LANGUAGE, ask, judgeRedirects, judgeVariants, redirectIdentity } from '../src/judge.ts';
 import { forceQuery } from '../src/judge/force.ts';
 import { CLI, assert, check, cleanup, finish, first, one, scratch, writeAll } from './harness.ts';
@@ -2812,6 +2813,32 @@ await check('every shipped surface is sourced, and lists only properties the rul
 		'SearchControl',
 	])
 		assert(componentRegistry.get(`@wordpress/components::${name}`)?.surface, `${name} has no surface`);
+});
+
+await check("an Astro component's style blocks keep the file's own lines and columns", () => {
+	const text =
+		'---\nconst s = "<style>";\n---\n<p class="a">x</p>\n<style is:global>\n  .a { color: red; }\n</style>\n<style/>\n';
+	const css = stylesOnly(text);
+	assert(css.length === text.length, 'the stylesheet reading changed the length of the file');
+	assert(css.split('\n').length === text.split('\n').length, 'the stylesheet reading changed the line count');
+	assert(
+		css.split('\n')[5] === '  .a { color: red; }',
+		`the block's line moved: ${JSON.stringify(css.split('\n')[5])}`,
+	);
+	assert(!css.includes('<style') && !css.includes('class='), 'markup or the frontmatter leaked into the stylesheet');
+	assert(styleBlocks(text).length === 1, 'the frontmatter string or the empty <style/> was read as a block');
+	const refs = withoutStyles(text);
+	assert(
+		refs.includes('class="a"') && !refs.includes('color: red'),
+		'the reference reading kept the block, or lost the markup',
+	);
+});
+
+await check('a style block that never closes runs to the end of the file, and its lang picks the parser', () => {
+	assert(stylesOnly('<div/>\n<style>.a{}').endsWith('.a{}'), 'an unclosed block was dropped');
+	assert(embeddedSyntaxExt('<style lang="scss">a{}</style>') === '.scss', 'lang="scss" was not read');
+	assert(embeddedSyntaxExt("<style lang='css'>a{}</style>") === '.css', 'lang="css" is plain CSS');
+	assert(embeddedSyntaxExt('<styles>a{}</styles>') === '.css', '<styles> is not a style block');
 });
 
 finish();
